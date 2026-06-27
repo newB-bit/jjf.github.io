@@ -1,0 +1,515 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>石头剪刀布Plus</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            user-select: none;
+            -webkit-user-select: none;
+            touch-action: none;
+        }
+        body {
+            font-family: Arial, sans-serif;
+            background: #1a1a2e;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            min-height: 100dvh;
+            touch-action: none;
+        }
+        #game {
+            width: 100%;
+            max-width: 420px;
+            background: #16213e;
+            border-radius: 24px;
+            padding: 20px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.8);
+            touch-action: none;
+        }
+        #header {
+            display: flex;
+            justify-content: space-between;
+            padding: 0 8px 16px 8px;
+            color: #fff;
+            font-size: 18px;
+        }
+        .hp {
+            color: #ff6b6b;
+            font-weight: bold;
+            font-size: 22px;
+        }
+        #round {
+            color: #ffd93d;
+            font-weight: bold;
+        }
+        #battle {
+            background: #0f3460;
+            border-radius: 16px;
+            padding: 20px;
+            min-height: 180px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            margin-bottom: 16px;
+        }
+        #battle .vs {
+            display: flex;
+            justify-content: space-around;
+            width: 100%;
+            font-size: 36px;
+            font-weight: bold;
+            color: #fff;
+        }
+        .player-area, .enemy-area {
+            text-align: center;
+        }
+        .player-area .label, .enemy-area .label {
+            font-size: 14px;
+            color: #aaa;
+            margin-top: 4px;
+        }
+        .card-display {
+            font-size: 52px;
+            padding: 12px 24px;
+            background: rgba(255,255,255,0.1);
+            border-radius: 12px;
+            min-width: 60px;
+            min-height: 70px;
+        }
+        #result-text {
+            color: #ffd93d;
+            font-size: 20px;
+            font-weight: bold;
+            margin-top: 10px;
+            min-height: 30px;
+        }
+        #hand {
+            display: flex;
+            justify-content: space-around;
+            padding: 12px 0;
+            touch-action: none;
+        }
+        .card {
+            width: 80px;
+            height: 110px;
+            border-radius: 16px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            font-size: 36px;
+            font-weight: bold;
+            color: #fff;
+            box-shadow: 0 8px 20px rgba(0,0,0,0.5);
+            transition: transform 0.15s;
+            touch-action: none;
+            cursor: grab;
+            position: relative;
+            user-select: none;
+            -webkit-user-select: none;
+        }
+        .card:active {
+            cursor: grabbing;
+        }
+        .card-attack {
+            background: linear-gradient(145deg, #e74c3c, #c0392b);
+        }
+        .card-defense {
+            background: linear-gradient(145deg, #3498db, #2980b9);
+        }
+        .card-skill {
+            background: linear-gradient(145deg, #9b59b6, #8e44ad);
+        }
+        .card .card-name {
+            font-size: 14px;
+            margin-top: 4px;
+            opacity: 0.9;
+        }
+        .card .card-desc {
+            font-size: 11px;
+            opacity: 0.7;
+            margin-top: 2px;
+        }
+        #drop-zone {
+            border: 3px dashed #ffd93d;
+            border-radius: 16px;
+            padding: 16px;
+            margin: 8px 0 12px 0;
+            text-align: center;
+            color: #ffd93d;
+            font-size: 14px;
+            min-height: 56px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: background 0.2s;
+            touch-action: none;
+        }
+        #drop-zone.drag-over {
+            background: rgba(255, 217, 61, 0.2);
+            border-color: #fff;
+        }
+        #drop-zone .dropped-card {
+            font-size: 48px;
+        }
+        #actions {
+            display: flex;
+            gap: 12px;
+            margin-top: 12px;
+        }
+        #actions button {
+            flex: 1;
+            padding: 14px;
+            border: none;
+            border-radius: 12px;
+            font-size: 18px;
+            font-weight: bold;
+            color: #fff;
+            background: #e94560;
+            transition: transform 0.1s;
+            touch-action: manipulation;
+        }
+        #actions button:active {
+            transform: scale(0.95);
+        }
+        #actions button:disabled {
+            opacity: 0.4;
+            transform: none;
+        }
+        #btn-reset {
+            background: #533483;
+        }
+        #log {
+            margin-top: 12px;
+            padding: 10px;
+            background: rgba(0,0,0,0.3);
+            border-radius: 10px;
+            color: #aaa;
+            font-size: 13px;
+            min-height: 40px;
+            max-height: 60px;
+            overflow-y: auto;
+        }
+    </style>
+</head>
+<body>
+<div id="game">
+    <div id="header">
+        <span>❤️ <span class="hp" id="player-hp">20</span></span>
+        <span id="round">第 1 回合</span>
+        <span>❤️ <span class="hp" id="enemy-hp">20</span></span>
+    </div>
+    <div id="battle">
+        <div class="vs">
+            <div class="player-area">
+                <div class="card-display" id="player-card">❓</div>
+                <div class="label">你</div>
+            </div>
+            <div style="font-size:28px;align-self:center;">⚔️</div>
+            <div class="enemy-area">
+                <div class="card-display" id="enemy-card">❓</div>
+                <div class="label">电脑</div>
+            </div>
+        </div>
+        <div id="result-text">👆 拖牌出招</div>
+    </div>
+    <div id="drop-zone">
+        <span id="drop-label">👉 拖到这里出牌</span>
+    </div>
+    <div id="hand">
+        <div class="card card-attack" data-card="attack" id="card-attack">
+            🗡️
+            <span class="card-name">剑斩</span>
+            <span class="card-desc">破甲 +5</span>
+        </div>
+        <div class="card card-defense" data-card="defense" id="card-defense">
+            🔮
+            <span class="card-name">护盾</span>
+            <span class="card-desc">格挡 +2</span>
+        </div>
+        <div class="card card-skill" data-card="skill" id="card-skill">
+            ⚡
+            <span class="card-name">法诀</span>
+            <span class="card-desc">反制 +6</span>
+        </div>
+    </div>
+    <div id="actions">
+        <button id="btn-next" disabled>⏳ 等待出牌</button>
+        <button id="btn-reset">🔄 重开</button>
+    </div>
+    <div id="log">🎮 拖动你的牌到上方区域</div>
+</div>
+
+<script>
+    const state = {
+        playerHP: 20,
+        enemyHP: 20,
+        round: 1,
+        phase: 'select',
+        playerCard: null,
+        enemyCard: null,
+        isAnimating: false,
+    };
+
+    const CARD_INFO = {
+        attack: { name: '剑斩', emoji: '🗡️', beat: 'defense', desc: '破甲 +5' },
+        defense: { name: '护盾', emoji: '🔮', beat: 'skill', desc: '格挡 +2' },
+        skill: { name: '法诀', emoji: '⚡', beat: 'attack', desc: '反制 +6' },
+    };
+
+    const dom = {
+        playerHP: document.getElementById('player-hp'),
+        enemyHP: document.getElementById('enemy-hp'),
+        round: document.getElementById('round'),
+        playerCard: document.getElementById('player-card'),
+        enemyCard: document.getElementById('enemy-card'),
+        resultText: document.getElementById('result-text'),
+        log: document.getElementById('log'),
+        dropZone: document.getElementById('drop-zone'),
+        dropLabel: document.getElementById('drop-label'),
+        btnNext: document.getElementById('btn-next'),
+        hand: document.getElementById('hand'),
+        cards: document.querySelectorAll('.card'),
+    };
+
+    let draggedCard = null;
+    let draggedElement = null;
+    let cloneElement = null;
+
+    dom.cards.forEach(card => {
+        card.addEventListener('touchstart', function(e) {
+            if (state.phase !== 'select' || state.isAnimating) return;
+            e.preventDefault();
+            const touch = e.touches[0];
+            draggedCard = this.dataset.card;
+            draggedElement = this;
+            cloneElement = this.cloneNode(true);
+            cloneElement.style.position = 'fixed';
+            cloneElement.style.width = '80px';
+            cloneElement.style.height = '110px';
+            cloneElement.style.pointerEvents = 'none';
+            cloneElement.style.zIndex = '999';
+            cloneElement.style.opacity = '0.9';
+            cloneElement.style.transform = 'scale(1.08)';
+            document.body.appendChild(cloneElement);
+            moveClone(touch.clientX, touch.clientY);
+            this.style.opacity = '0.4';
+        }, { passive: false });
+
+        card.addEventListener('touchmove', function(e) {
+            e.preventDefault();
+            if (!cloneElement) return;
+            const touch = e.touches[0];
+            moveClone(touch.clientX, touch.clientY);
+            const dropRect = dom.dropZone.getBoundingClientRect();
+            const isOver = touch.clientX >= dropRect.left && touch.clientX <= dropRect.right &&
+                          touch.clientY >= dropRect.top && touch.clientY <= dropRect.bottom;
+            dom.dropZone.classList.toggle('drag-over', isOver);
+        }, { passive: false });
+
+        card.addEventListener('touchend', function(e) {
+            e.preventDefault();
+            if (!cloneElement) return;
+            const touch = e.changedTouches[0];
+            const dropRect = dom.dropZone.getBoundingClientRect();
+            const isOver = touch.clientX >= dropRect.left && touch.clientX <= dropRect.right &&
+                          touch.clientY >= dropRect.top && touch.clientY <= dropRect.bottom;
+            if (cloneElement) {
+                cloneElement.remove();
+                cloneElement = null;
+            }
+            dom.dropZone.classList.remove('drag-over');
+            this.style.opacity = '1';
+            if (isOver && draggedCard && state.phase === 'select' && !state.isAnimating) {
+                playCard(draggedCard);
+            }
+            draggedCard = null;
+            draggedElement = null;
+        }, { passive: false });
+
+        card.addEventListener('mousedown', function(e) {
+            if (state.phase !== 'select' || state.isAnimating) return;
+            draggedCard = this.dataset.card;
+            draggedElement = this;
+            cloneElement = this.cloneNode(true);
+            cloneElement.style.position = 'fixed';
+            cloneElement.style.width = '80px';
+            cloneElement.style.height = '110px';
+            cloneElement.style.pointerEvents = 'none';
+            cloneElement.style.zIndex = '999';
+            cloneElement.style.opacity = '0.9';
+            cloneElement.style.transform = 'scale(1.08)';
+            document.body.appendChild(cloneElement);
+            moveClone(e.clientX, e.clientY);
+            this.style.opacity = '0.4';
+        });
+        document.addEventListener('mousemove', function(e) {
+            if (!cloneElement) return;
+            moveClone(e.clientX, e.clientY);
+            const dropRect = dom.dropZone.getBoundingClientRect();
+            const isOver = e.clientX >= dropRect.left && e.clientX <= dropRect.right &&
+                          e.clientY >= dropRect.top && e.clientY <= dropRect.bottom;
+            dom.dropZone.classList.toggle('drag-over', isOver);
+        });
+        document.addEventListener('mouseup', function(e) {
+            if (!cloneElement) return;
+            const dropRect = dom.dropZone.getBoundingClientRect();
+            const isOver = e.clientX >= dropRect.left && e.clientX <= dropRect.right &&
+                          e.clientY >= dropRect.top && e.clientY <= dropRect.bottom;
+            if (cloneElement) {
+                cloneElement.remove();
+                cloneElement = null;
+            }
+            dom.dropZone.classList.remove('drag-over');
+            if (draggedElement) draggedElement.style.opacity = '1';
+            if (isOver && draggedCard && state.phase === 'select' && !state.isAnimating) {
+                playCard(draggedCard);
+            }
+            draggedCard = null;
+            draggedElement = null;
+        });
+    });
+
+    function moveClone(x, y) {
+        if (!cloneElement) return;
+        cloneElement.style.left = (x - 40) + 'px';
+        cloneElement.style.top = (y - 55) + 'px';
+    }
+
+    function playCard(cardType) {
+        if (state.phase !== 'select' || state.isAnimating) return;
+        state.playerCard = cardType;
+        state.phase = 'played';
+        dom.dropLabel.innerHTML = `<span class="dropped-card">${CARD_INFO[cardType].emoji}</span> ${CARD_INFO[cardType].name}`;
+        dom.playerCard.textContent = CARD_INFO[cardType].emoji;
+        dom.btnNext.disabled = false;
+        dom.btnNext.textContent = '⚔️ 电脑出牌';
+        dom.resultText.textContent = '👆 点击"电脑出牌"';
+        addLog(`你出了 ${CARD_INFO[cardType].name}`);
+        dom.cards.forEach(c => c.style.opacity = '0.3');
+    }
+
+    function enemyTurn() {
+        if (state.phase !== 'played' || state.isAnimating) return;
+        state.isAnimating = true;
+        dom.btnNext.disabled = true;
+        dom.btnNext.textContent = '⏳ 结算中...';
+        dom.resultText.textContent = '🤔 电脑思考中...';
+        const types = ['attack', 'defense', 'skill'];
+        state.enemyCard = types[Math.floor(Math.random() * 3)];
+        dom.enemyCard.textContent = CARD_INFO[state.enemyCard].emoji;
+        addLog(`电脑出了 ${CARD_INFO[state.enemyCard].name}`);
+        setTimeout(() => {
+            resolveBattle();
+        }, 500);
+    }
+
+    function resolveBattle() {
+        const p = state.playerCard;
+        const e = state.enemyCard;
+        let result = '';
+        let damage = 0;
+
+        if (p === e) {
+            result = '🤝 平局！';
+            damage = 0;
+        } else if (CARD_INFO[p].beat === e) {
+            const vals = { attack: 5, defense: 2, skill: 6 };
+            damage = vals[p] || 3;
+            state.enemyHP = Math.max(0, state.enemyHP - damage);
+            result = `✅ 你赢了！造成 ${damage} 点伤害！`;
+        } else {
+            const vals = { attack: 5, defense: 2, skill: 6 };
+            damage = vals[e] || 3;
+            state.playerHP = Math.max(0, state.playerHP - damage);
+            result = `❌ 你输了！受到 ${damage} 点伤害！`;
+        }
+
+        dom.playerHP.textContent = state.playerHP;
+        dom.enemyHP.textContent = state.enemyHP;
+        dom.resultText.textContent = result;
+        addLog(result);
+
+        if (state.playerHP <= 0) {
+            dom.resultText.textContent = '💀 你死了... 点击"重开"再来一局';
+            state.phase = 'gameover';
+            dom.btnNext.disabled = true;
+            dom.btnNext.textContent = '💀 游戏结束';
+            state.isAnimating = false;
+            return;
+        }
+        if (state.enemyHP <= 0) {
+            dom.resultText.textContent = '🎉 你赢了！点击"重开"再来一局';
+            state.phase = 'gameover';
+            dom.btnNext.disabled = true;
+            dom.btnNext.textContent = '🎉 胜利！';
+            state.isAnimating = false;
+            return;
+        }
+
+        state.round++;
+        dom.round.textContent = `第 ${state.round} 回合`;
+        state.phase = 'select';
+        state.playerCard = null;
+        state.enemyCard = null;
+        dom.playerCard.textContent = '❓';
+        dom.enemyCard.textContent = '❓';
+        dom.dropLabel.innerHTML = '👉 拖到这里出牌';
+        dom.btnNext.disabled = true;
+        dom.btnNext.textContent = '⏳ 等待出牌';
+        dom.cards.forEach(c => c.style.opacity = '1');
+        state.isAnimating = false;
+        addLog(`--- 第 ${state.round} 回合 ---`);
+    }
+
+    function resetGame() {
+        state.playerHP = 20;
+        state.enemyHP = 20;
+        state.round = 1;
+        state.phase = 'select';
+        state.playerCard = null;
+        state.enemyCard = null;
+        state.isAnimating = false;
+        dom.playerHP.textContent = '20';
+        dom.enemyHP.textContent = '20';
+        dom.round.textContent = '第 1 回合';
+        dom.playerCard.textContent = '❓';
+        dom.enemyCard.textContent = '❓';
+        dom.resultText.textContent = '👆 拖牌出招';
+        dom.dropLabel.innerHTML = '👉 拖到这里出牌';
+        dom.btnNext.disabled = true;
+        dom.btnNext.textContent = '⏳ 等待出牌';
+        dom.cards.forEach(c => c.style.opacity = '1');
+        dom.log.innerHTML = '🔄 新游戏开始！拖动你的牌到上方区域';
+    }
+
+    function addLog(msg) {
+        dom.log.innerHTML += '<br>' + msg;
+        dom.log.scrollTop = dom.log.scrollHeight;
+        if (dom.log.children.length > 20) {
+            dom.log.innerHTML = dom.log.innerHTML.split('<br>').slice(-15).join('<br>');
+        }
+    }
+
+    dom.btnNext.addEventListener('click', enemyTurn);
+    dom.btnNext.addEventListener('touchend', function(e) {
+        e.preventDefault();
+        enemyTurn();
+    });
+    document.getElementById('btn-reset').addEventListener('click', resetGame);
+    document.getElementById('btn-reset').addEventListener('touchend', function(e) {
+        e.preventDefault();
+        resetGame();
+    });
+
+    addLog('🎮 石头剪刀布Plus 已启动！');
+    addLog('💡 拖动卡牌到上方黄色区域出牌');
+</script>
+</body>
+</html>
